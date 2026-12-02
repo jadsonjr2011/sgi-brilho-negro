@@ -1,264 +1,323 @@
-{% extends 'layout/base.html' %}
 
+{% extends 'layout/base.html' %}
 
 {% block titulo %}
 Nova Movimentação
 {% endblock %}
 
-
-
 {% block conteudo %}
-
 
 <div class="card-bn">
 
+    <div class="d-flex justify-content-between align-items-center mb-3">
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="titulo">
+            💰 Nova Movimentação
+        </h2>
 
+        <a href="/admin/financeiro" class="btn btn-secondary">
+            ⬅ Voltar
+        </a>
 
-    <h2 class="titulo">
-        💰 Nova Movimentação
-    </h2>
+    </div>
 
+    <hr>
 
-    <a href="/admin/financeiro"
-       class="btn btn-secondary">
+    <form method="POST">
 
-        ⬅ Voltar
+        <div class="row">
 
-    </a>
+            <div class="col-md-4">
 
+                <label class="form-label">📅 Temporada</label>
 
-</div>
+                <select name="temporada" class="form-select" required>
+                    <option value="2026">2026</option>
+                    <option value="2027">2027</option>
+                    <option value="2028">2028</option>
+                </select>
 
+            </div>
 
-<hr>
+            <div class="col-md-4">
 
+                <label class="form-label">Tipo</label>
 
+                <select name="tipo" id="tipo" class="form-select" required>
 
-<form method="POST">
+                    <option value="">Selecione</option>
+                    <option value="RECEITA">⬆️ Receita</option>
+                    <option value="DESPESA">⬇️ Despesa</option>
 
+                </select>
 
+            </div>
 
-<div class="row">
+            <div class="col-md-4">
 
+                <label class="form-label">Data</label>
 
+                <input
+                    type="date"
+                    name="data_movimento"
+                    class="form-control"
+                    required
+                >
 
-<div class="col-md-4">
+            </div>
 
-<label class="form-label">
-    📅 Temporada
-</label>
+        </div>
 
-<select
-name="temporada"
-class="form-select"
-required>
+        <div class="row mt-3">
 
-<option value="2026">
-2026
-</option>
+            <div class="col-md-6">
 
-<option value="2027">
-2027
-</option>
+                <label class="form-label">Categoria</label>
 
-<option value="2028">
-2028
-</option>
+                <select
+                    name="categoria"
+                    id="categoria"
+                    class="form-select"
+                    required
+                    disabled
+                >
 
-</select>    
+                    <option value="">Selecione primeiro o tipo</option>
 
-<label class="form-label">
-Tipo
-</label>
+                </select>
 
+                <small
+                    id="descricaoCategoria"
+                    class="d-block mt-2 text-muted"
+                    style="min-height: 35px;"
+                >
+                    Selecione uma categoria para visualizar o que entra nela.
+                </small>
 
-<select
-name="tipo"
-class="form-select"
-required>
+            </div>
 
+            <div class="col-md-6">
 
-<option value="">
-Selecione
-</option>
+                <label class="form-label">Valor</label>
 
+                <input
+                    type="text"
+                    name="valor"
+                    id="valor"
+                    class="form-control"
+                    placeholder="0,00"
+                    required
+                >
 
-<option value="RECEITA">
-⬆️ Receita
-</option>
+            </div>
 
+        </div>
 
-<option value="DESPESA">
-⬇️ Despesa
-</option>
+        <div class="mt-3">
 
+            <label class="form-label">Descrição</label>
 
-</select>
+            <input
+                type="text"
+                name="descricao"
+                class="form-control"
+                placeholder="Descrição da movimentação"
+                required
+            >
 
+        </div>
 
-</div>
+        <div class="mt-3">
 
+            <label class="form-label">Observação</label>
 
+            <textarea
+                name="observacao"
+                class="form-control"
+                rows="3"
+                placeholder="Informações adicionais"
+            ></textarea>
 
-<div class="col-md-4">
+        </div>
 
+        <div class="text-center mt-5">
 
-<label class="form-label">
-Categoria
-</label>
+            <button type="submit" class="btn btn-success">
+                💾 Salvar Movimentação
+            </button>
 
+            <a href="/admin/financeiro" class="btn btn-secondary ms-2">
+                Cancelar
+            </a>
 
-<input
-type="text"
-name="categoria"
-class="form-control"
-placeholder="Ex: Transporte, Uniforme, Evento">
+        </div>
 
-
-</div>
-
-
-
-<div class="col-md-4">
-
-
-<label class="form-label">
-Data
-</label>
-
-
-<input
-type="date"
-name="data_movimento"
-class="form-control"
-required>
-
-
-</div>
-
-
-
-</div>
-
-
-
-
-<div class="mt-3">
-
-
-<label class="form-label">
-Descrição
-</label>
-
-
-<input
-type="text"
-name="descricao"
-class="form-control"
-placeholder="Descrição da movimentação"
-required>
-
-
-</div>
-
-
-
-
-<div class="row mt-3">
-
-
-
-<div class="col-md-4">
-
-
-<label class="form-label">
-Valor
-</label>
-
-
-<label class="form-label">
-    Valor
-</label>
-
-<input
-type="text"
-name="valor"
-id="valor"
-class="form-control"
-placeholder="0,00"
-required>
-
-
-</div>
-
-
-
-<div class="col-md-8">
-
-
-<label class="form-label">
-Observação
-</label>
-
-
-<textarea
-name="observacao"
-class="form-control"
-rows="3"
-placeholder="Informações adicionais">
-
-</textarea>
-
-
-</div>
-
-
-
-</div>
-
-
-
-
-<div class="text-center mt-5">
-
-
-<button
-class="btn btn-success">
-
-💾 Salvar Movimentação
-
-</button>
-
-
-
-<a href="/admin/financeiro"
-class="btn btn-secondary ms-2">
-
-Cancelar
-
-</a>
-
-
-</div>
-
-
-
-</form>
-
-
+    </form>
 
 </div>
 
 <script>
 
-document
-.getElementById("valor")
-.addEventListener("input", function(){
+// ==========================================
+// CATEGORIAS DE DESPESAS E RECEITAS
+// ==========================================
 
-    let valor = this.value
-        .replace(/\D/g,'');
+const categoriasFinanceiras = {
+
+    DESPESA: {
+
+        "Alimentação":
+            "Lanches, refeições, água, alimentação em viagens",
+
+        "Transporte":
+            "Gasolina, passagens, deslocamentos e fretes",
+
+        "Uniformes e Vestimentas":
+            "Camisas, sapatos, botas, tecidos, ternos e acessórios",
+
+        "Instrumentos Musicais":
+            "Liras, bumbos, baquetas, napas e acessórios",
+
+        "Materiais e Consumo":
+            "Descartáveis, cabides, materiais de uso geral",
+
+        "Figurinos e Adereços":
+            "Máscaras, flores, bandeiras, bambolês, pedras e adereços coreográficos",
+
+        "Eventos":
+            "Paredão, press kit, decoração e estrutura de eventos",
+
+        "Inscrições e Taxas":
+            "Inscrições em competições e taxas administrativas",
+
+        "Manutenção e Equipamentos":
+            "Extintores, reparos e manutenção de equipamentos",
+
+        "Serviços de Terceiros":
+            "Serviços contratados e mão de obra",
+
+        "Outros":
+            "Somente despesas excepcionais sem enquadramento nas anteriores"
+
+    },
+
+    RECEITA: {
+
+        "Patrocínios e Apoios":
+            "Colégio Fonte e outros apoiadores",
+
+        "Rifas":
+            "Arrecadação de rifas",
+
+        "Eventos e Arrecadações":
+            "Quermesses, campanhas e arrecadações",
+
+        "Contribuições dos Integrantes":
+            "Camisas, contribuições e pagamentos dos componentes",
+
+        "Doações":
+            "Doações espontâneas",
+
+        "Outros":
+            "Receitas excepcionais"
+
+    }
+
+};
+
+
+// ==========================================
+// ELEMENTOS DO FORMULÁRIO
+// ==========================================
+
+const campoTipo = document.getElementById("tipo");
+const campoCategoria = document.getElementById("categoria");
+const descricaoCategoria = document.getElementById("descricaoCategoria");
+
+
+// ==========================================
+// CARREGAR CATEGORIAS CONFORME O TIPO
+// ==========================================
+
+function atualizarCategorias() {
+
+    const tipoSelecionado = campoTipo.value;
+
+    campoCategoria.innerHTML = "";
+
+    descricaoCategoria.textContent =
+        "Selecione uma categoria para visualizar o que entra nela.";
+
+    if (!tipoSelecionado || !categoriasFinanceiras[tipoSelecionado]) {
+
+        campoCategoria.disabled = true;
+
+        campoCategoria.innerHTML =
+            '<option value="">Selecione primeiro o tipo</option>';
+
+        return;
+
+    }
+
+    campoCategoria.disabled = false;
+
+    campoCategoria.innerHTML =
+        '<option value="">Selecione uma categoria</option>';
+
+    const categorias = categoriasFinanceiras[tipoSelecionado];
+
+    Object.entries(categorias).forEach(function([nome, descricao]) {
+
+        const opcao = document.createElement("option");
+
+        opcao.value = nome;
+        opcao.textContent = nome;
+        opcao.dataset.descricao = descricao;
+
+        campoCategoria.appendChild(opcao);
+
+    });
+
+}
+
+
+// ==========================================
+// MOSTRAR DESCRIÇÃO DA CATEGORIA
+// ==========================================
+
+campoCategoria.addEventListener("change", function() {
+
+    const opcaoSelecionada = this.options[this.selectedIndex];
+
+    if (!this.value) {
+
+        descricaoCategoria.textContent =
+            "Selecione uma categoria para visualizar o que entra nela.";
+
+        return;
+
+    }
+
+    descricaoCategoria.textContent =
+        opcaoSelecionada.dataset.descricao;
+
+});
+
+
+// ==========================================
+// QUANDO ALTERAR RECEITA / DESPESA
+// ==========================================
+
+campoTipo.addEventListener("change", atualizarCategorias);
+
+
+// ==========================================
+// FORMATAÇÃO DO VALOR
+// ==========================================
+
+document.getElementById("valor").addEventListener("input", function() {
+
+    let valor = this.value.replace(/\D/g, "");
 
     valor = (valor / 100)
         .toFixed(2)
@@ -269,6 +328,5 @@ document
 });
 
 </script>
-
 
 {% endblock %}

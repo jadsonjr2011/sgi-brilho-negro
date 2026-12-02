@@ -656,22 +656,35 @@ Financeiro
 
                     <!-- CATEGORIA -->
 
+                    
                     <div class="mb-3">
 
                         <label class="form-label">
                             Categoria
                         </label>
 
-
                         <select
                             name="categoria"
                             id="categoriaMovimento"
                             class="form-select"
-                            required>
+                            required
+                            disabled>
+
+                            <option value="">Selecione primeiro o tipo</option>
 
                         </select>
 
+                        <small
+                            id="descricaoCategoriaMovimento"
+                            class="d-block mt-2 text-secondary"
+                            style="min-height: 35px;">
+
+                            Selecione uma categoria para visualizar o que entra nela.
+
+                        </small>
+
                     </div>
+
 
 
                     <!-- DESCRIÇÃO -->
@@ -1467,116 +1480,138 @@ window.addEventListener("load", function(){
 
 <script>
 
-function atualizarCategorias(){
 
-    const tipo = document.getElementById(
-        "tipoMovimento"
-    ).value;
+const categoriasFinanceiras = {
+
+    DESPESA: {
+        "Alimentação": "Lanches, refeições, água, alimentação em viagens",
+        "Transporte": "Gasolina, passagens, deslocamentos e fretes",
+        "Uniformes e Vestimentas": "Camisas, sapatos, botas, tecidos, ternos e acessórios",
+        "Instrumentos Musicais": "Liras, bumbos, baquetas, napas e acessórios",
+        "Materiais e Consumo": "Descartáveis, cabides, materiais de uso geral",
+        "Figurinos e Adereços": "Máscaras, flores, bandeiras, bambolês, pedras e adereços coreográficos",
+        "Eventos": "Paredão, press kit, decoração e estrutura de eventos",
+        "Inscrições e Taxas": "Inscrições em competições e taxas administrativas",
+        "Manutenção e Equipamentos": "Extintores, reparos e manutenção de equipamentos",
+        "Serviços de Terceiros": "Serviços contratados e mão de obra",
+        "Outros": "Somente despesas excepcionais sem enquadramento nas anteriores"
+    },
+
+    RECEITA: {
+        "Patrocínios e Apoios": "Colégio Fonte e outros apoiadores",
+        "Rifas": "Arrecadação de rifas",
+        "Eventos e Arrecadações": "Quermesses, campanhas e arrecadações",
+        "Contribuições dos Integrantes": "Camisas, contribuições e pagamentos dos componentes",
+        "Doações": "Doações espontâneas",
+        "Outros": "Receitas excepcionais"
+    }
+
+};
 
 
-    const categoria = document.getElementById(
-        "categoriaMovimento"
+// ==========================================
+// ATUALIZAR CATEGORIAS DO MODAL
+// ==========================================
+
+function atualizarCategorias() {
+
+    const tipo = document.getElementById("tipoMovimento").value;
+
+    const categoria = document.getElementById("categoriaMovimento");
+
+    const descricao = document.getElementById("descricaoCategoriaMovimento");
+
+    categoria.innerHTML = "";
+
+    descricao.textContent =
+        "Selecione uma categoria para visualizar o que entra nela.";
+
+    if (!tipo || !categoriasFinanceiras[tipo]) {
+
+        categoria.disabled = true;
+
+        categoria.innerHTML =
+            '<option value="">Selecione primeiro o tipo</option>';
+
+        return;
+
+    }
+
+    categoria.disabled = false;
+
+    categoria.innerHTML =
+        '<option value="">Selecione uma categoria</option>';
+
+    Object.entries(categoriasFinanceiras[tipo]).forEach(
+        function([nome, explicacao]) {
+
+            const option = document.createElement("option");
+
+            option.value = nome;
+            option.textContent = nome;
+            option.dataset.descricao = explicacao;
+
+            categoria.appendChild(option);
+
+        }
     );
-
-
-    categoria.innerHTML = `
-        <option value="">
-            Selecione a categoria
-        </option>
-    `;
-
-
-    let listaCategorias = [];
-
-
-    if(tipo === "DESPESA"){
-
-        listaCategorias = [
-
-            "Transporte",
-            "Uniforme",
-            "Sapatos",
-            "Instrumentos",
-            "Manutenção",
-            "Alimentação",
-            "Eventos",
-            "Documentação",
-            "Espaço / Sede",
-            "Tecnologia",
-            "Materiais",
-            "Taxas",
-            "Outros"
-
-        ];
-
-    }
-    else if(tipo === "RECEITA"){
-
-        listaCategorias = [
-
-            "Patrocínio",
-            "Doação",
-            "Mensalidade",
-            "Evento",
-            "Premiação",
-            "Rifas",
-            "Outros"
-
-        ];
-
-    }
-
-
-    listaCategorias.forEach(function(item){
-
-        const option = document.createElement(
-            "option"
-        );
-
-
-        option.value = item;
-
-        option.textContent = item;
-
-
-        categoria.appendChild(option);
-
-    });
 
 }
 
 
-function validarCategoria(){
+// ==========================================
+// EXIBIR EXPLICAÇÃO DA CATEGORIA
+// ==========================================
+
+document.getElementById("categoriaMovimento")
+.addEventListener("change", function() {
+
+    const descricao = document.getElementById(
+        "descricaoCategoriaMovimento"
+    );
+
+    const opcao = this.options[this.selectedIndex];
+
+    descricao.textContent =
+        this.value ? opcao.dataset.descricao : 
+        "Selecione uma categoria para visualizar o que entra nela.";
+
+});
+
+
+// ==========================================
+// VALIDAR CATEGORIA
+// ==========================================
+
+function validarCategoria() {
 
     const categoria = document.getElementById(
         "categoriaMovimento"
     ).value;
 
+    if (!categoria) {
 
-    if(categoria === ""){
-
-        alert(
-            "Selecione uma categoria."
-        );
+        alert("Selecione uma categoria.");
 
         return false;
 
     }
-
 
     return true;
 
 }
 
 
-document.addEventListener(
-    "DOMContentLoaded",
-    function(){
+// ==========================================
+// INICIALIZAÇÃO
+// ==========================================
 
-        atualizarCategorias();
+document.addEventListener("DOMContentLoaded", function() {
 
-    }
-);
+    atualizarCategorias();
+
+});
+
 
 </script>
 

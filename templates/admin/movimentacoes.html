@@ -7,6 +7,20 @@ Movimentações Financeiras
 
 {% block conteudo %}
 
+<style>
+    .categoria-ajuda {
+        color: #b9b9b9;
+        font-size: 0.85rem;
+        margin-top: 8px;
+        min-height: 35px;
+    }
+
+    #editarCategoria {
+        background-color: #fff;
+        color: #212529;
+    }
+</style>
+
 <div class="card-bn">
 
     <div class="d-flex justify-content-between align-items-center mb-3">
@@ -265,18 +279,33 @@ Movimentações Financeiras
 
                         </div>
 
+                        <!-- CATEGORIA -->
+
                         <div class="col-md-6">
 
                             <label class="form-label">
                                 Categoria
                             </label>
 
-                            <input
-                                type="text"
+                            <select
                                 name="categoria"
                                 id="editarCategoria"
-                                class="form-control"
+                                class="form-select"
                                 required>
+
+                                <option value="">
+                                    Selecione uma categoria
+                                </option>
+
+                            </select>
+
+                            <small
+                                id="descricaoCategoria"
+                                class="d-block categoria-ajuda">
+
+                                Selecione uma categoria para visualizar sua finalidade.
+
+                            </small>
 
                         </div>
 
@@ -361,6 +390,153 @@ Movimentações Financeiras
 
 <script>
 
+// ================================================
+// CATEGORIAS FINANCEIRAS
+// ================================================
+
+const categoriasFinanceiras = {
+
+    DESPESA: {
+
+        "Alimentação":
+            "Lanches, refeições, água e alimentação em viagens.",
+
+        "Transporte":
+            "Gasolina, passagens, deslocamentos e fretes.",
+
+        "Uniformes e Vestimentas":
+            "Camisas, sapatos, botas, tecidos, ternos e acessórios.",
+
+        "Instrumentos Musicais":
+            "Liras, bumbos, baquetas, napas e acessórios.",
+
+        "Materiais e Consumo":
+            "Descartáveis, cabides e materiais de uso geral.",
+
+        "Figurinos e Adereços":
+            "Máscaras, flores, bandeiras, bambolês, pedras e adereços coreográficos.",
+
+        "Eventos":
+            "Paredão, press kit, decoração e estrutura de eventos.",
+
+        "Inscrições e Taxas":
+            "Inscrições em competições e taxas administrativas.",
+
+        "Manutenção e Equipamentos":
+            "Extintores, reparos e manutenção de equipamentos.",
+
+        "Serviços de Terceiros":
+            "Serviços contratados e mão de obra.",
+
+        "Outros":
+            "Somente despesas excepcionais sem enquadramento nas anteriores."
+
+    },
+
+    RECEITA: {
+
+        "Patrocínios e Apoios":
+            "Colégio Fonte e outros apoiadores.",
+
+        "Rifas":
+            "Arrecadação de rifas.",
+
+        "Eventos e Arrecadações":
+            "Quermesses, campanhas e arrecadações.",
+
+        "Contribuições dos Integrantes":
+            "Camisas, contribuições e pagamentos dos componentes.",
+
+        "Doações":
+            "Doações espontâneas.",
+
+        "Outros":
+            "Receitas excepcionais."
+
+    }
+
+};
+
+
+// ================================================
+// ATUALIZAR CATEGORIAS CONFORME O TIPO
+// ================================================
+
+function atualizarCategorias(tipo, categoriaSelecionada = "") {
+
+    const select = document.getElementById("editarCategoria");
+
+    const descricao = document.getElementById("descricaoCategoria");
+
+    select.innerHTML = '<option value="">Selecione uma categoria</option>';
+
+    const categorias = categoriasFinanceiras[tipo] || {};
+
+    Object.entries(categorias).forEach(function([nome, explicacao]) {
+
+        const option = document.createElement("option");
+
+        option.value = nome;
+        option.textContent = nome;
+
+        select.appendChild(option);
+
+    });
+
+    // Preserva categorias antigas existentes no banco
+
+    if (categoriaSelecionada && !categorias[categoriaSelecionada]) {
+
+        const option = document.createElement("option");
+
+        option.value = categoriaSelecionada;
+        option.textContent = categoriaSelecionada + " (categoria antiga)";
+
+        select.appendChild(option);
+
+    }
+
+    select.value = categoriaSelecionada;
+
+    descricao.textContent =
+        categorias[categoriaSelecionada] ||
+        "Categoria antiga. Selecione uma nova categoria se desejar alterá-la.";
+
+}
+
+
+// ================================================
+// ATUALIZAR DESCRIÇÃO DA CATEGORIA
+// ================================================
+
+document.getElementById("editarCategoria").addEventListener("change", function() {
+
+    const tipo = document.getElementById("editarTipo").value;
+
+    const descricao = document.getElementById("descricaoCategoria");
+
+    descricao.textContent =
+        categoriasFinanceiras[tipo]?.[this.value] ||
+        "Selecione uma categoria para visualizar sua finalidade.";
+
+});
+
+
+// ================================================
+// ALTERAR TIPO
+// ================================================
+
+document.getElementById("editarTipo").addEventListener("change", function() {
+
+    atualizarCategorias(this.value);
+
+});
+
+
+// ================================================
+// FILTRAR MOVIMENTAÇÕES
+// ================================================
+
 function filtrarMovimentacoes(){
 
     let texto = document
@@ -401,6 +577,10 @@ function filtrarMovimentacoes(){
 }
 
 
+// ================================================
+// ABRIR MODAL DE EDIÇÃO
+// ================================================
+
 function abrirModalEdicao(botao){
 
     const id = botao.dataset.id;
@@ -420,8 +600,10 @@ function abrirModalEdicao(botao){
             maximumFractionDigits: 2
         });
 
-    document.getElementById("editarCategoria").value =
-        botao.dataset.categoria;
+    atualizarCategorias(
+        botao.dataset.tipo,
+        botao.dataset.categoria
+    );
 
     document.getElementById("editarDescricao").value =
         botao.dataset.descricao;
