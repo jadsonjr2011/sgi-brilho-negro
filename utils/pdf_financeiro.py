@@ -394,7 +394,18 @@ def gerar_pdf_financeiro(
             dados.append(
                 [
                     item.data_movimento.strftime("%d/%m/%Y"),
-                    item.categoria,
+
+                    Paragraph(
+                        str(item.categoria or ""),
+                        ParagraphStyle(
+                            "CategoriaTabela",
+                            parent=estilos["Normal"],
+                            fontSize=8,
+                            leading=10,
+                            wordWrap="CJK"
+                        )
+                    ),
+
                     Paragraph(
                         str(item.descricao or ""),
                         ParagraphStyle(
@@ -404,6 +415,7 @@ def gerar_pdf_financeiro(
                             leading=11
                         )
                     ),
+
                     moeda(item.valor)
                 ]
             )
@@ -434,7 +446,7 @@ def gerar_pdf_financeiro(
 
             repeatRows=1,
 
-            colWidths=[70,110,180,80]
+            colWidths=[65,145,150,80]
 
         )
 
