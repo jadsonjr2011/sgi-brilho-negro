@@ -4071,7 +4071,7 @@ def _montar_pdf_recibos_fardamento(db, termos, nome_arquivo):
     )
 
     # ========================================================
-    # CABEÇALHO PADRÃO BRILHO NEGRO
+    # CAMINHO DA LOGOMARCA
     # ========================================================
 
     logo_path = os.path.join(
@@ -4080,7 +4080,11 @@ def _montar_pdf_recibos_fardamento(db, termos, nome_arquivo):
         "logo_relatorio.PNG"
     )
 
-    def adicionar_cabecalho_recibo():
+    # ========================================================
+    # CABEÇALHO PADRÃO BRILHO NEGRO
+    # ========================================================
+
+    def adicionar_cabecalho_recibo(identificacao_via):
 
         if os.path.exists(logo_path):
 
@@ -4152,47 +4156,33 @@ def _montar_pdf_recibos_fardamento(db, termos, nome_arquivo):
             )
         )
 
+        elementos.append(Spacer(1, 8))
+
+        # Identificação da via
+        elementos.append(
+            Paragraph(
+                f"<b>{identificacao_via}</b>",
+                ParagraphStyle(
+                    "IdentificacaoViaRecibo",
+                    parent=estilos["Normal"],
+                    fontSize=11,
+                    leading=14,
+                    alignment=1,
+                    textColor=colors.darkblue
+                )
+            )
+        )
+
         elementos.append(Spacer(1, 15))
 
     # ========================================================
-    # GERAR CADA RECIBO
+    # MONTAR O CONTEÚDO DE UMA VIA
     # ========================================================
 
-    for indice, termo in enumerate(termos):
+    def adicionar_conteudo_recibo(termo, itens, identificacao_via):
 
-        # ====================================================
-        # BUSCAR ITENS DO TERMO ORIGINAL
-        # ====================================================
-
-        itens = db.execute(
-            text("""
-                SELECT
-                    ti.tamanho_cadastro,
-                    ti.tamanho_entregue,
-                    ti.quantidade,
-                    ti.estado_entrega,
-                    ti.observacao,
-
-                    f.nome AS item_nome,
-                    f.tipo AS item_tipo
-
-                FROM termo_itens ti
-
-                INNER JOIN itens_fardamento f
-                    ON f.id = ti.item_id
-
-                WHERE ti.termo_id = :termo_id
-
-                ORDER BY f.tipo, f.nome, ti.id
-            """),
-            {"termo_id": termo["id"]}
-        ).mappings().all()
-
-        # ====================================================
-        # CABEÇALHO
-        # ====================================================
-
-        adicionar_cabecalho_recibo()
+        # Cabeçalho com identificação da via
+        adicionar_cabecalho_recibo(identificacao_via)
 
         # ====================================================
         # IDENTIFICAÇÃO
@@ -4214,7 +4204,10 @@ def _montar_pdf_recibos_fardamento(db, termos, nome_arquivo):
                 Paragraph("<b>DATA DA ENTREGA</b>", estilo_cabecalho)
             ],
             [
-                Paragraph(str(termo["numero_termo"] or "-"), estilo_centralizado),
+                Paragraph(
+                    str(termo["numero_termo"] or "-"),
+                    estilo_centralizado
+                ),
                 Paragraph(data_termo, estilo_centralizado)
             ],
             [
@@ -4256,10 +4249,22 @@ def _montar_pdf_recibos_fardamento(db, termos, nome_arquivo):
                 Paragraph("<b>Calçado</b>", estilo_cabecalho)
             ],
             [
-                Paragraph(escape(str(termo["integrante_nome"] or "-")), estilo_centralizado),
-                Paragraph(escape(str(termo["codigo_integrante"] or "-")), estilo_centralizado),
-                Paragraph(escape(str(termo["funcao"] or "-")), estilo_centralizado),
-                Paragraph(escape(str(termo["calcado"] or "-")), estilo_centralizado)
+                Paragraph(
+                    escape(str(termo["integrante_nome"] or "-")),
+                    estilo_centralizado
+                ),
+                Paragraph(
+                    escape(str(termo["codigo_integrante"] or "-")),
+                    estilo_centralizado
+                ),
+                Paragraph(
+                    escape(str(termo["funcao"] or "-")),
+                    estilo_centralizado
+                ),
+                Paragraph(
+                    escape(str(termo["calcado"] or "-")),
+                    estilo_centralizado
+                )
             ]
         ]
 
@@ -4284,7 +4289,10 @@ def _montar_pdf_recibos_fardamento(db, termos, nome_arquivo):
         # ====================================================
 
         elementos.append(
-            Paragraph("<b>ITENS RELACIONADOS À DEVOLUÇÃO</b>", estilo_secao)
+            Paragraph(
+                "<b>ITENS RELACIONADOS À DEVOLUÇÃO</b>",
+                estilo_secao
+            )
         )
 
         dados_itens = [[
@@ -4298,11 +4306,26 @@ def _montar_pdf_recibos_fardamento(db, termos, nome_arquivo):
         for item in itens:
 
             dados_itens.append([
-                Paragraph(escape(str(item["item_nome"] or "-")), estilo_centralizado),
-                Paragraph(escape(str(item["item_tipo"] or "-")), estilo_centralizado),
-                Paragraph(escape(str(item["tamanho_cadastro"] or "-")), estilo_centralizado),
-                Paragraph(escape(str(item["tamanho_entregue"] or "-")), estilo_centralizado),
-                Paragraph(str(item["quantidade"] or 0), estilo_centralizado)
+                Paragraph(
+                    escape(str(item["item_nome"] or "-")),
+                    estilo_centralizado
+                ),
+                Paragraph(
+                    escape(str(item["item_tipo"] or "-")),
+                    estilo_centralizado
+                ),
+                Paragraph(
+                    escape(str(item["tamanho_cadastro"] or "-")),
+                    estilo_centralizado
+                ),
+                Paragraph(
+                    escape(str(item["tamanho_entregue"] or "-")),
+                    estilo_centralizado
+                ),
+                Paragraph(
+                    str(item["quantidade"] or 0),
+                    estilo_centralizado
+                )
             ])
 
         if not itens:
@@ -4338,7 +4361,10 @@ def _montar_pdf_recibos_fardamento(db, termos, nome_arquivo):
         # ====================================================
 
         elementos.append(
-            Paragraph("<b>DECLARAÇÃO DE DEVOLUÇÃO</b>", estilo_secao)
+            Paragraph(
+                "<b>DECLARAÇÃO DE DEVOLUÇÃO</b>",
+                estilo_secao
+            )
         )
 
         nome = escape(str(termo["integrante_nome"] or ""))
@@ -4383,16 +4409,31 @@ def _montar_pdf_recibos_fardamento(db, termos, nome_arquivo):
 
         assinaturas = Table([
             [
-                Paragraph("__________________________________", estilo_assinatura),
-                Paragraph("__________________________________", estilo_assinatura)
+                Paragraph(
+                    "__________________________________",
+                    estilo_assinatura
+                ),
+                Paragraph(
+                    "__________________________________",
+                    estilo_assinatura
+                )
             ],
             [
-                Paragraph("<b>Assinatura do Integrante</b>", estilo_assinatura),
-                Paragraph("<b>Responsável pelo Recebimento</b>", estilo_assinatura)
+                Paragraph(
+                    "<b>Assinatura do Integrante</b>",
+                    estilo_assinatura
+                ),
+                Paragraph(
+                    "<b>Responsável pelo Recebimento</b>",
+                    estilo_assinatura
+                )
             ],
             [
                 Paragraph(nome, estilo_assinatura),
-                Paragraph("Associação Brilho Negro", estilo_assinatura)
+                Paragraph(
+                    "Associação Brilho Negro",
+                    estilo_assinatura
+                )
             ]
         ], colWidths=[240, 240])
 
@@ -4404,12 +4445,58 @@ def _montar_pdf_recibos_fardamento(db, termos, nome_arquivo):
 
         elementos.append(assinaturas)
 
-        # ====================================================
-        # PRÓXIMO RECIBO
-        # ====================================================
+    # ========================================================
+    # GERAR AS DUAS VIAS DE CADA RECIBO
+    # ========================================================
 
-        if indice < len(termos) - 1:
-            elementos.append(PageBreak())
+    for indice, termo in enumerate(termos):
+
+        # Buscar os itens uma única vez para cada integrante
+        itens = db.execute(
+            text("""
+                SELECT
+                    ti.tamanho_cadastro,
+                    ti.tamanho_entregue,
+                    ti.quantidade,
+                    ti.estado_entrega,
+                    ti.observacao,
+
+                    f.nome AS item_nome,
+                    f.tipo AS item_tipo
+
+                FROM termo_itens ti
+
+                INNER JOIN itens_fardamento f
+                    ON f.id = ti.item_id
+
+                WHERE ti.termo_id = :termo_id
+
+                ORDER BY f.tipo, f.nome, ti.id
+            """),
+            {"termo_id": termo["id"]}
+        ).mappings().all()
+
+        # As duas vias ficam juntas, por integrante
+        vias = [
+            "1ª VIA – RESPONSÁVEL",
+            "2ª VIA – ARQUIVO BRILHO NEGRO"
+        ]
+
+        for numero_via, identificacao_via in enumerate(vias):
+
+            adicionar_conteudo_recibo(
+                termo,
+                itens,
+                identificacao_via
+            )
+
+            # Quebra de página entre a primeira e a segunda via,
+            # e também antes do próximo integrante.
+            if not (
+                indice == len(termos) - 1
+                and numero_via == len(vias) - 1
+            ):
+                elementos.append(PageBreak())
 
     # ========================================================
     # RODAPÉ PADRÃO BRILHO NEGRO
