@@ -380,7 +380,7 @@ def gerar_pdf_fardamento(termo_id):
             parent=estilos["Normal"],
             fontSize=9.8,
             leading=14.5,
-            alignment=TA_JUSTIFY,
+            alignment=4,
             firstLineIndent=18,
             spaceAfter=7
         )
@@ -1335,7 +1335,7 @@ def gerar_pdf_todos_fardamentos():
             parent=estilos["Normal"],
             fontSize=9.8,
             leading=14.5,
-            alignment=TA_JUSTIFY,
+            alignment=4,
             firstLineIndent=18,
             spaceAfter=7
         )
@@ -2571,7 +2571,7 @@ def gerar_pdf_grupo_fardamento(grupo_id):
             parent=estilos["Normal"],
             fontSize=9.8,
             leading=14.5,
-            alignment=TA_JUSTIFY,
+            aalignment=4,
             firstLineIndent=18,
             spaceAfter=7
         )

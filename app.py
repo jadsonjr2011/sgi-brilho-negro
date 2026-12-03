@@ -3841,6 +3841,638 @@ def pdf_todos_fardamentos():
 
     return gerar_pdf_todos_fardamentos()
 
+# ============================================================
+# PDF DO RECIBO INDIVIDUAL DE DEVOLUÇÃO
+# ============================================================
+
+@app.route("/admin/fardamento/termo/<int:termo_id>/recibo")
+def pdf_recibo_fardamento(termo_id):
+
+    if not usuario_tem_permissao("fardamento"):
+        return "Não autorizado.", 403
+
+    return gerar_pdf_recibo_fardamento(termo_id)
+
+
+# ============================================================
+# PDF DOS RECIBOS DE DEVOLUÇÃO DE UM GRUPO
+# ============================================================
+
+@app.route("/admin/fardamento/grupos/<int:grupo_id>/recibos")
+def pdf_recibos_grupo_fardamento(grupo_id):
+
+    if not usuario_tem_permissao("fardamento"):
+        return "Não autorizado.", 403
+
+    return gerar_pdf_recibos_grupo_fardamento(grupo_id)
+
+
+# ============================================================
+# GERADOR DE RECIBO DE DEVOLUÇÃO DE FARDAMENTO
+# ============================================================
+
+def gerar_pdf_recibo_fardamento(termo_id):
+
+    db = SessionLocal()
+
+    try:
+
+        termo = db.execute(
+            text("""
+                SELECT
+                    t.id,
+                    t.numero_termo,
+                    t.tipo,
+                    t.data_emissao,
+
+                    i.nome AS integrante_nome,
+                    i.codigo_integrante,
+                    i.funcao,
+                    i.calcado,
+
+                    temp.nome AS temporada_nome,
+                    temp.ano AS temporada_ano
+
+                FROM termos t
+
+                INNER JOIN integrantes i
+                    ON i.id = t.integrante_id
+
+                LEFT JOIN temporadas temp
+                    ON temp.id = t.temporada_id
+
+                WHERE t.id = :termo_id
+                  AND t.tipo = 'ENTREGA'
+            """),
+            {"termo_id": termo_id}
+        ).mappings().first()
+
+        if not termo:
+            return "Termo de entrega não encontrado.", 404
+
+        return _montar_pdf_recibos_fardamento(
+            db,
+            [termo],
+            f"Recibo_Devolucao_{termo['numero_termo']}.pdf"
+        )
+
+    except Exception as e:
+
+        print("ERRO AO GERAR RECIBO:", e)
+
+        return "Erro ao gerar recibo de devolução.", 500
+
+    finally:
+        db.close()
+
+
+# ============================================================
+# GERAR RECIBOS DE TODOS OS INTEGRANTES DO GRUPO
+# ============================================================
+
+def gerar_pdf_recibos_grupo_fardamento(grupo_id):
+
+    db = SessionLocal()
+
+    try:
+
+        grupo = db.execute(
+            text("""
+                SELECT id, nome
+                FROM grupos_entrega
+                WHERE id = :grupo_id
+            """),
+            {"grupo_id": grupo_id}
+        ).mappings().first()
+
+        if not grupo:
+            return "Grupo não encontrado.", 404
+
+        termos = db.execute(
+            text("""
+                SELECT
+                    tm.id,
+                    tm.numero_termo,
+                    tm.tipo,
+                    tm.data_emissao,
+
+                    i.nome AS integrante_nome,
+                    i.codigo_integrante,
+                    i.funcao,
+                    i.calcado,
+
+                    t.nome AS temporada_nome,
+                    t.ano AS temporada_ano
+
+                FROM termos tm
+
+                INNER JOIN integrantes i
+                    ON i.id = tm.integrante_id
+
+                LEFT JOIN temporadas t
+                    ON t.id = tm.temporada_id
+
+                WHERE tm.grupo_id = :grupo_id
+                  AND tm.tipo = 'ENTREGA'
+
+                ORDER BY i.nome, tm.id
+            """),
+            {"grupo_id": grupo_id}
+        ).mappings().all()
+
+        if not termos:
+            return "Nenhum termo de entrega encontrado neste grupo.", 404
+
+        nome_arquivo = (
+            f"Recibos_Devolucao_Grupo_{grupo_id}.pdf"
+        )
+
+        return _montar_pdf_recibos_fardamento(
+            db,
+            termos,
+            nome_arquivo
+        )
+
+    except Exception as e:
+
+        print("ERRO AO GERAR RECIBOS DO GRUPO:", e)
+
+        return "Erro ao gerar recibos do grupo.", 500
+
+    finally:
+        db.close()
+
+
+# ============================================================
+# MONTAR PDF DOS RECIBOS
+# ============================================================
+
+def _montar_pdf_recibos_fardamento(db, termos, nome_arquivo):
+
+    from xml.sax.saxutils import escape
+
+    arquivo = BytesIO()
+
+    pdf = SimpleDocTemplate(
+        arquivo,
+        pagesize=A4,
+        rightMargin=35,
+        leftMargin=35,
+        topMargin=25,
+        bottomMargin=55
+    )
+
+    elementos = []
+    estilos = getSampleStyleSheet()
+
+    # ========================================================
+    # ESTILOS
+    # ========================================================
+
+    estilo_secao = ParagraphStyle(
+        "ReciboSecao",
+        parent=estilos["Normal"],
+        fontSize=9.5,
+        leading=12,
+        spaceBefore=5,
+        spaceAfter=5
+    )
+
+    estilo_texto = ParagraphStyle(
+        "ReciboTexto",
+        parent=estilos["Normal"],
+        fontSize=9,
+        leading=14,
+        alignment=4
+    )
+
+    estilo_centralizado = ParagraphStyle(
+        "ReciboCentro",
+        parent=estilos["Normal"],
+        fontSize=8,
+        leading=10,
+        alignment=1
+    )
+
+    estilo_cabecalho = ParagraphStyle(
+        "ReciboCabecalho",
+        parent=estilos["Normal"],
+        fontSize=8,
+        leading=10,
+        alignment=1
+    )
+
+    estilo_assinatura = ParagraphStyle(
+        "ReciboAssinatura",
+        parent=estilos["Normal"],
+        fontSize=8,
+        leading=11,
+        alignment=1
+    )
+
+    # ========================================================
+    # CABEÇALHO PADRÃO BRILHO NEGRO
+    # ========================================================
+
+    logo_path = os.path.join(
+        "static",
+        "img",
+        "logo_relatorio.PNG"
+    )
+
+    def adicionar_cabecalho_recibo():
+
+        if os.path.exists(logo_path):
+
+            logo = Image(
+                logo_path,
+                width=320,
+                height=79
+            )
+
+            logo.hAlign = "CENTER"
+
+            elementos.append(logo)
+            elementos.append(Spacer(1, 5))
+
+        estilo_cabecalho_bn = ParagraphStyle(
+            "CabecalhoReciboBN",
+            parent=estilos["Normal"],
+            alignment=1,
+            fontSize=12
+        )
+
+        elementos.append(
+            Paragraph(
+                "<b>ASSOCIAÇÃO CULTURAL DE PERCUSSÃO RUDIMENTAR</b>",
+                estilo_cabecalho_bn
+            )
+        )
+
+        elementos.append(Spacer(1, 8))
+
+        elementos.append(
+            Paragraph(
+                "<b>BRILHO NEGRO</b>",
+                ParagraphStyle(
+                    "NomeReciboBN",
+                    parent=estilo_cabecalho_bn,
+                    fontSize=20
+                )
+            )
+        )
+
+        elementos.append(Spacer(1, 8))
+
+        elementos.append(
+            Paragraph(
+                "Sistema de Gestão de Integrantes",
+                estilo_cabecalho_bn
+            )
+        )
+
+        elementos.append(
+            HRFlowable(
+                width="100%",
+                thickness=1
+            )
+        )
+
+        elementos.append(Spacer(1, 20))
+
+        elementos.append(
+            Paragraph(
+                "<b>RECIBO DE DEVOLUÇÃO DE FARDAMENTO</b>",
+                ParagraphStyle(
+                    "TituloReciboBN",
+                    parent=estilos["Normal"],
+                    fontSize=16,
+                    alignment=1
+                )
+            )
+        )
+
+        elementos.append(Spacer(1, 15))
+
+    # ========================================================
+    # GERAR CADA RECIBO
+    # ========================================================
+
+    for indice, termo in enumerate(termos):
+
+        # ====================================================
+        # BUSCAR ITENS DO TERMO ORIGINAL
+        # ====================================================
+
+        itens = db.execute(
+            text("""
+                SELECT
+                    ti.tamanho_cadastro,
+                    ti.tamanho_entregue,
+                    ti.quantidade,
+                    ti.estado_entrega,
+                    ti.observacao,
+
+                    f.nome AS item_nome,
+                    f.tipo AS item_tipo
+
+                FROM termo_itens ti
+
+                INNER JOIN itens_fardamento f
+                    ON f.id = ti.item_id
+
+                WHERE ti.termo_id = :termo_id
+
+                ORDER BY f.tipo, f.nome, ti.id
+            """),
+            {"termo_id": termo["id"]}
+        ).mappings().all()
+
+        # ====================================================
+        # CABEÇALHO
+        # ====================================================
+
+        adicionar_cabecalho_recibo()
+
+        # ====================================================
+        # IDENTIFICAÇÃO
+        # ====================================================
+
+        temporada = termo["temporada_nome"] or "-"
+
+        if termo["temporada_ano"]:
+            temporada += f" — {termo['temporada_ano']}"
+
+        data_termo = "-"
+
+        if termo["data_emissao"]:
+            data_termo = termo["data_emissao"].strftime("%d/%m/%Y")
+
+        dados = [
+            [
+                Paragraph("<b>TERMO ORIGINAL Nº</b>", estilo_cabecalho),
+                Paragraph("<b>DATA DA ENTREGA</b>", estilo_cabecalho)
+            ],
+            [
+                Paragraph(str(termo["numero_termo"] or "-"), estilo_centralizado),
+                Paragraph(data_termo, estilo_centralizado)
+            ],
+            [
+                Paragraph("<b>TEMPORADA</b>", estilo_cabecalho),
+                Paragraph(escape(temporada), estilo_centralizado)
+            ]
+        ]
+
+        tabela = Table(
+            dados,
+            colWidths=[240, 240]
+        )
+
+        tabela.setStyle(TableStyle([
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.whitesmoke),
+            ("BACKGROUND", (0, 2), (0, 2), colors.whitesmoke),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5)
+        ]))
+
+        elementos.append(tabela)
+        elementos.append(Spacer(1, 12))
+
+        # ====================================================
+        # DADOS DO INTEGRANTE
+        # ====================================================
+
+        elementos.append(
+            Paragraph("<b>DADOS DO INTEGRANTE</b>", estilo_secao)
+        )
+
+        dados_integrante = [
+            [
+                Paragraph("<b>Nome</b>", estilo_cabecalho),
+                Paragraph("<b>Matrícula</b>", estilo_cabecalho),
+                Paragraph("<b>Função</b>", estilo_cabecalho),
+                Paragraph("<b>Calçado</b>", estilo_cabecalho)
+            ],
+            [
+                Paragraph(escape(str(termo["integrante_nome"] or "-")), estilo_centralizado),
+                Paragraph(escape(str(termo["codigo_integrante"] or "-")), estilo_centralizado),
+                Paragraph(escape(str(termo["funcao"] or "-")), estilo_centralizado),
+                Paragraph(escape(str(termo["calcado"] or "-")), estilo_centralizado)
+            ]
+        ]
+
+        tabela_integrante = Table(
+            dados_integrante,
+            colWidths=[210, 65, 120, 85]
+        )
+
+        tabela_integrante.setStyle(TableStyle([
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.whitesmoke),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5)
+        ]))
+
+        elementos.append(tabela_integrante)
+        elementos.append(Spacer(1, 12))
+
+        # ====================================================
+        # ITENS RELACIONADOS À DEVOLUÇÃO
+        # ====================================================
+
+        elementos.append(
+            Paragraph("<b>ITENS RELACIONADOS À DEVOLUÇÃO</b>", estilo_secao)
+        )
+
+        dados_itens = [[
+            Paragraph("<b>Item</b>", estilo_cabecalho),
+            Paragraph("<b>Categoria</b>", estilo_cabecalho),
+            Paragraph("<b>Tam. Cad.</b>", estilo_cabecalho),
+            Paragraph("<b>Tam. Ent.</b>", estilo_cabecalho),
+            Paragraph("<b>Qtd.</b>", estilo_cabecalho)
+        ]]
+
+        for item in itens:
+
+            dados_itens.append([
+                Paragraph(escape(str(item["item_nome"] or "-")), estilo_centralizado),
+                Paragraph(escape(str(item["item_tipo"] or "-")), estilo_centralizado),
+                Paragraph(escape(str(item["tamanho_cadastro"] or "-")), estilo_centralizado),
+                Paragraph(escape(str(item["tamanho_entregue"] or "-")), estilo_centralizado),
+                Paragraph(str(item["quantidade"] or 0), estilo_centralizado)
+            ])
+
+        if not itens:
+            dados_itens.append([
+                Paragraph("Nenhum item registrado.", estilo_centralizado),
+                "", "", "", ""
+            ])
+
+        tabela_itens = Table(
+            dados_itens,
+            colWidths=[145, 95, 80, 80, 80],
+            repeatRows=1
+        )
+
+        tabela_itens.setStyle(TableStyle([
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
+            ("BACKGROUND", (0, 0), (-1, 0), colors.whitesmoke),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 5)
+        ]))
+
+        if not itens:
+            tabela_itens.setStyle(TableStyle([
+                ("SPAN", (0, 1), (-1, 1))
+            ]))
+
+        elementos.append(tabela_itens)
+        elementos.append(Spacer(1, 16))
+
+        # ====================================================
+        # DECLARAÇÃO DE DEVOLUÇÃO
+        # ====================================================
+
+        elementos.append(
+            Paragraph("<b>DECLARAÇÃO DE DEVOLUÇÃO</b>", estilo_secao)
+        )
+
+        nome = escape(str(termo["integrante_nome"] or ""))
+
+        declaracao = (
+            f"Declaro, para os devidos fins, que devolvi à "
+            f"<b>Associação Cultural de Percussão Rudimental Brilho Negro</b> "
+            f"os itens de fardamento relacionados neste recibo, "
+            f"anteriormente recebidos conforme Termo de Entrega nº "
+            f"<b>{escape(str(termo['numero_termo'] or '-'))}</b>, "
+            f"referente à temporada <b>{escape(temporada)}</b>."
+        )
+
+        elementos.append(
+            Paragraph(declaracao, estilo_texto)
+        )
+
+        elementos.append(Spacer(1, 12))
+
+        elementos.append(
+            Paragraph(
+                "Declaro que os materiais acima relacionados foram entregues "
+                "de volta à Associação.",
+                estilo_texto
+            )
+        )
+
+        elementos.append(Spacer(1, 25))
+
+        # ====================================================
+        # DATA E ASSINATURAS
+        # ====================================================
+
+        elementos.append(
+            Paragraph(
+                "João Câmara/RN, ______ de __________________ de ______.",
+                estilo_centralizado
+            )
+        )
+
+        elementos.append(Spacer(1, 35))
+
+        assinaturas = Table([
+            [
+                Paragraph("__________________________________", estilo_assinatura),
+                Paragraph("__________________________________", estilo_assinatura)
+            ],
+            [
+                Paragraph("<b>Assinatura do Integrante</b>", estilo_assinatura),
+                Paragraph("<b>Responsável pelo Recebimento</b>", estilo_assinatura)
+            ],
+            [
+                Paragraph(nome, estilo_assinatura),
+                Paragraph("Associação Brilho Negro", estilo_assinatura)
+            ]
+        ], colWidths=[240, 240])
+
+        assinaturas.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, -1), 3),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 3)
+        ]))
+
+        elementos.append(assinaturas)
+
+        # ====================================================
+        # PRÓXIMO RECIBO
+        # ====================================================
+
+        if indice < len(termos) - 1:
+            elementos.append(PageBreak())
+
+    # ========================================================
+    # RODAPÉ PADRÃO BRILHO NEGRO
+    # ========================================================
+
+    def rodape_recibo(canvas, doc):
+
+        canvas.saveState()
+
+        largura, altura = A4
+
+        canvas.setStrokeColor(colors.grey)
+
+        canvas.line(
+            40,
+            50,
+            largura - 40,
+            50
+        )
+
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(colors.grey)
+
+        canvas.drawCentredString(
+            largura / 2,
+            35,
+            "Associação Cultural de Percussão Rudimental Brilho Negro"
+        )
+
+        canvas.drawCentredString(
+            largura / 2,
+            23,
+            "Documento gerado pelo Sistema de Gestão"
+        )
+
+        canvas.drawCentredString(
+            largura / 2,
+            11,
+            f"Emitido em {datetime.now().strftime('%d/%m/%Y %H:%M')}"
+        )
+
+        canvas.restoreState()
+
+    # ========================================================
+    # CONSTRUIR PDF
+    # ========================================================
+
+    pdf.build(
+        elementos,
+        onFirstPage=rodape_recibo,
+        onLaterPages=rodape_recibo
+    )
+
+    arquivo.seek(0)
+
+    return send_file(
+        arquivo,
+        as_attachment=True,
+        download_name=nome_arquivo,
+        mimetype="application/pdf"
+    )
+
+
 @app.route("/admin/patrimonio")
 def patrimonio():
 

@@ -123,6 +123,15 @@ Grupo de Entrega
 
         </a>
 
+        <a
+            href="{{ url_for('pdf_recibos_grupo_fardamento', grupo_id=grupo.id) }}"
+            target="_blank"
+            class="btn btn-warning">
+
+            ↩️ Imprimir Recibos de Devolução
+
+        </a>
+
 
         <button
             type="button"
@@ -392,6 +401,16 @@ Grupo de Entrega
                                 class="btn btn-sm btn-outline-danger">
 
                                 📄 PDF
+
+                            </a>
+
+                            <a
+                                href="{{ url_for('pdf_recibo_fardamento', termo_id=termo.id) }}"
+                                target="_blank"
+                                class="btn btn-sm btn-outline-warning"
+                                title="Imprimir recibo de devolução">
+
+                                ↩️ Recibo
 
                             </a>
 
