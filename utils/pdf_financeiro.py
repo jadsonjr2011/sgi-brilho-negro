@@ -553,11 +553,11 @@ def gerar_pdf_financeiro(
 
     # =====================================
     # 4 - RESULTADO FINANCEIRO
+    # NOVA PÁGINA
     # =====================================
 
-
     elementos.append(
-        Spacer(1,20)
+        PageBreak()
     )
 
 
